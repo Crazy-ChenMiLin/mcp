@@ -1,0 +1,10 @@
+name = "zhiguang-mcp"
+main = "dist/worker.js"
+compatibility_date = "2026-01-01"
+
+routes = [
+  { pattern = "mcp.chenmilin.xyz", custom_domain = true }
+]
+
+[vars]
+ZG_API_BASE = "https://web.chenmilin.xyz"

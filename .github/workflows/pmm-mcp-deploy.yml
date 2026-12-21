@@ -1,0 +1,95 @@
+name: Deploy · PMM MCP（PMM Deploy）
+
+# 触发：push main 且改动 pmm-mcp/** 或本工作流，或手动 workflow_dispatch。
+# 需要 GitHub Secrets：CLOUDFLARE_ACCOUNT_ID、CLOUDFLARE_API_TOKEN
+# 可选 Variables：PMM_MCP_HOSTNAME、PMM_ZONE_NAME、PMM_ZONE_ID、PMM_URL、PMM_METRICS_UID、PMM_CLICKHOUSE_UID
+# 注意：Worker 不保存 PMM 令牌；调用方通过 MCP 请求头 Authorization: Bearer <PMM Grafana token> 传入。
+on:
+  push:
+    branches: [main]
+    paths:
+      - "pmm-mcp/**"
+      - ".github/workflows/pmm-mcp-deploy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pmm-mcp-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: MCP · 部署 PMM MCP 到 Cloudflare
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: pmm-mcp
+    env:
+      PMM_MCP_HOSTNAME: ${{ vars.PMM_MCP_HOSTNAME || 'pmm-mcp.chenmilin.xyz' }}
+      PMM_ZONE_NAME: ${{ vars.PMM_ZONE_NAME || 'chenmilin.xyz' }}
+      PMM_URL: ${{ vars.PMM_URL || 'https://sql.chenmilin.xyz' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: 测试
+        run: npm test
+
+      - name: 部署到 Cloudflare
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PMM_ZONE_ID: ${{ vars.PMM_ZONE_ID }}
+          PMM_METRICS_UID: ${{ vars.PMM_METRICS_UID }}
+          PMM_CLICKHOUSE_UID: ${{ vars.PMM_CLICKHOUSE_UID }}
+        run: |
+          set -euo pipefail
+          if [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ] || [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
+            echo "::error::缺少仓库 Secrets：CLOUDFLARE_ACCOUNT_ID / CLOUDFLARE_API_TOKEN"
+            exit 1
+          fi
+          node scripts/deploy-cf.mjs
+
+      - name: 冒烟检查
+        shell: bash
+        run: |
+          set -euo pipefail
+          # 新绑定自定义域名后 DNS / 证书生效有延迟，先轮询 /health 再验证协议
+          ready=0
+          for i in $(seq 1 24); do
+            if curl -fsS -m 10 "https://${PMM_MCP_HOSTNAME}/health" -o /tmp/pmm-health.json; then
+              ready=1
+              break
+            fi
+            echo "等待自定义域名生效（第 ${i}/24 次）"
+            sleep 5
+          done
+          if [ "$ready" != "1" ]; then
+            echo "::error::${PMM_MCP_HOSTNAME} 在 120s 内未就绪"
+            exit 1
+          fi
+          cat /tmp/pmm-health.json
+          node -e 'const fs=require("fs");const j=JSON.parse(fs.readFileSync("/tmp/pmm-health.json","utf8"));if(!j.ok||j.service!=="pmm-mcp"||j.tools!==20){console.error("pmm-mcp health not ok");process.exit(1);}console.log("PMM MCP tools:", j.tools);'
+          init=0
+          for i in $(seq 1 6); do
+            if curl -fsS -m 15 -X POST "https://${PMM_MCP_HOSTNAME}/mcp" -H 'Content-Type: application/json' \
+              -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"smoke","version":"1"}}}' \
+              -o /tmp/pmm-init.json; then
+              init=1
+              break
+            fi
+            echo "等待 MCP 初始化响应（第 ${i}/6 次）"
+            sleep 5
+          done
+          if [ "$init" != "1" ]; then
+            echo "::error::${PMM_MCP_HOSTNAME}/mcp 初始化超时"
+            exit 1
+          fi
+          cat /tmp/pmm-init.json
+          node -e 'const fs=require("fs");const j=JSON.parse(fs.readFileSync("/tmp/pmm-init.json","utf8"));if(j.result?.serverInfo?.name!=="pmm-mcp"){console.error("pmm-mcp initialize not ok");process.exit(1);}console.log("PMM MCP initialize ok");'

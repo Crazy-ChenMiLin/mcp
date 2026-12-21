@@ -1,0 +1,20 @@
+{
+  "name": "zhiguang-mcp",
+  "private": true,
+  "version": "1.0.0",
+  "description": "知光独立 MCP Server（Cloudflare Worker）：通过 HTTPS 调知光 API，工具由 OpenAPI 自动生成",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node scripts/check-consumer-contracts.mjs && node scripts/build.mjs && node --test",
+    "deploy": "node scripts/build.mjs && node scripts/deploy-cf.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Crazy-ChenMiLin/zhiguang-mcp.git"
+  },
+  "homepage": "https://github.com/Crazy-ChenMiLin/zhiguang-mcp#readme",
+  "bugs": {
+    "url": "https://github.com/Crazy-ChenMiLin/Vlog/issues"
+  }
+}

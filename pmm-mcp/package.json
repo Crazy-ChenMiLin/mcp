@@ -1,0 +1,12 @@
+{
+  "name": "pmm-mcp",
+  "private": true,
+  "version": "1.0.0",
+  "description": "PMM 独立只读 MCP Server（Cloudflare Worker）：把慢 SQL、PromQL 指标、告警与仪表盘提供给 AI 客户端",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node scripts/build.mjs && node --test",
+    "deploy": "node scripts/build.mjs && node scripts/deploy-cf.mjs"
+  }
+}

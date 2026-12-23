@@ -42,7 +42,13 @@ const metadata = {
   compatibility_date: "2026-01-01",
   // Keep Worker secrets (e.g. MAGPIE_STATUS_TOKEN) when redeploying script text.
   keep_bindings: ["secret_text"],
-  bindings: [{ type: "plain_text", name: "ZG_API_BASE", text: API_BASE }],
+  observability: { enabled: true, logs: { enabled: true, invocation_logs: false } },
+  bindings: [
+    { type: "plain_text", name: "ZG_API_BASE", text: API_BASE },
+    ...["ZG_MCP_READ_ONLY", "ZG_MCP_TOOLSETS", "ZG_MCP_AUTH_TOOLS", "ZG_MCP_WRITE_TOOLS"]
+      .filter((name) => process.env[name] !== undefined && (name !== "ZG_MCP_TOOLSETS" || process.env[name] !== ""))
+      .map((name) => ({ type: "plain_text", name, text: process.env[name] })),
+  ],
 };
 const form = new FormData();
 form.append("metadata", new Blob([JSON.stringify(metadata)], { type: "application/json" }), "metadata.json");

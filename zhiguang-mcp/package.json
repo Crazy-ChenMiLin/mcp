@@ -1,20 +1,26 @@
 {
   "name": "zhiguang-mcp",
   "private": true,
-  "version": "1.0.0",
-  "description": "知光独立 MCP Server（Cloudflare Worker）：通过 HTTPS 调知光 API，工具由 OpenAPI 自动生成",
+  "version": "1.1.0",
+  "description": "知光独立 MCP Server（Cloudflare Worker）：默认只读，按白名单和 OpenAPI 契约提供工具",
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "node scripts/check-consumer-contracts.mjs && node scripts/build.mjs && node --test",
+    "catalog:update": "node scripts/build.mjs",
+    "catalog:check": "node scripts/build.mjs --check",
+    "test": "node scripts/check-consumer-contracts.mjs && npm run catalog:check && npm run build && node --test",
     "deploy": "node scripts/build.mjs && node scripts/deploy-cf.mjs"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Crazy-ChenMiLin/zhiguang-mcp.git"
+    "url": "git+https://github.com/Crazy-ChenMiLin/mcp.git",
+    "directory": "zhiguang-mcp"
   },
-  "homepage": "https://github.com/Crazy-ChenMiLin/zhiguang-mcp#readme",
+  "homepage": "https://github.com/Crazy-ChenMiLin/mcp/tree/main/zhiguang-mcp#readme",
   "bugs": {
-    "url": "https://github.com/Crazy-ChenMiLin/Vlog/issues"
+    "url": "https://github.com/Crazy-ChenMiLin/mcp/issues"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
   }
 }

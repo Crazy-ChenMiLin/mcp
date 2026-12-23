@@ -37,6 +37,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
+          cache: npm
+          cache-dependency-path: pmm-mcp/package-lock.json
+
+      - name: 安装构建依赖
+        run: npm ci
 
       - name: 测试
         run: npm test
@@ -92,4 +97,7 @@ jobs:
             exit 1
           fi
           cat /tmp/pmm-init.json
-          node -e 'const fs=require("fs");const j=JSON.parse(fs.readFileSync("/tmp/pmm-init.json","utf8"));if(j.result?.serverInfo?.name!=="pmm-mcp"){console.error("pmm-mcp initialize not ok");process.exit(1);}console.log("PMM MCP initialize ok");'
+          curl -fsS --retry 3 --retry-delay 2 --max-time 20 "https://${PMM_MCP_HOSTNAME}/mcp" \
+            -H 'Content-Type: application/json' \
+            --data '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' -o /tmp/pmm-tools.json
+          node -e 'const fs=require("fs");const read=p=>JSON.parse(fs.readFileSync(`/tmp/pmm-${p}.json`,"utf8"));const h=read("health");const s=read("init").result?.serverInfo;const t=read("tools").result?.tools;if(s?.name!=="pmm-mcp"||s.version!==h.version||h.version!==JSON.parse(fs.readFileSync("package.json","utf8")).version||!Array.isArray(t)||t.length!==20||t.filter(x=>x.name!=="pmm_qan_sql").some(x=>x.annotations?.readOnlyHint!==true)){console.error("PMM MCP tool catalog mismatch");process.exit(1);}console.log("PMM MCP initialize and catalog ok");'

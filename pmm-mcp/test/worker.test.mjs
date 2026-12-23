@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import worker, { toolDefinitions, validateSelect } from "../src/worker.js";
+import bundledWorker from "../dist/worker.js";
+import { MAX_BATCH_ITEMS, MAX_REQUEST_BYTES, MAX_UPSTREAM_BYTES } from "../src/guardrails.js";
 
 const ENV = {
   PMM_URL: "https://pmm.test",
@@ -50,6 +52,10 @@ test("health reports pmm-mcp with 20 tools", async () => {
   assert.equal(body.service, "pmm-mcp");
   assert.equal(body.tools, 20);
   assert.equal(toolDefinitions.length, 20);
+  assert.equal(body.version, "1.1.0");
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  const bundled = await bundledWorker.fetch(new Request("https://pmm-mcp.test/health"), ENV);
+  assert.deepEqual(await bundled.json(), body);
 });
 
 test("initialize, tools/list and missing-auth tool error", async () => {
@@ -65,7 +71,11 @@ test("initialize, tools/list and missing-auth tool error", async () => {
   assert.equal(initBody.result.serverInfo.name, "pmm-mcp");
 
   const list = await rpcRequest({ jsonrpc: "2.0", id: 2, method: "tools/list" });
-  const names = (await list.json()).result.tools.map(tool => tool.name);
+  const tools = (await list.json()).result.tools;
+  const names = tools.map(tool => tool.name);
+  for (const tool of tools) {
+    assert.equal(tool.annotations?.readOnlyHint, tool.name === "pmm_qan_sql" ? undefined : true);
+  }
   assert.equal(names.length, 20);
   assert.ok(names.includes("pmm_qan_top_queries"));
   assert.ok(names.includes("pmm_qan_sql"));
@@ -252,5 +262,152 @@ test("pmm_whoami derives Viewer role from a service account token", async () => 
     assert.equal(data.can_write_annotations, false);
   } finally {
     stub.restore();
+  }
+});
+
+const toolCall = (name, args = {}, id = 1) => ({
+  jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args },
+});
+
+function streamChunks(chunks, onCancel) {
+  return new ReadableStream({
+    pull(controller) {
+      if (chunks.length) controller.enqueue(chunks.shift());
+      else if (!onCancel) controller.close();
+    },
+    cancel() { onCancel?.(); },
+  });
+}
+
+test("request limits use streamed UTF-8 bytes and reject a whole oversized batch", async () => {
+  const stub = stubFetch(() => ({ body: {} }));
+  try {
+    const call = toolCall("pmm_promql", { query: "up" });
+    const batch = await rpcRequest(Array(MAX_BATCH_ITEMS + 1).fill(call));
+    assert.equal(batch.status, 413);
+    assert.equal((await batch.json()).error.code, -32011);
+
+    const encoder = new TextEncoder();
+    const oversized = JSON.stringify(toolCall("pmm_promql", { query: "界".repeat(Math.ceil(MAX_REQUEST_BYTES / 3)) }));
+    assert.ok(oversized.length < MAX_REQUEST_BYTES);
+    const wire = encoder.encode(oversized);
+    for (const length of [undefined, "10"]) {
+      let cancelled = false;
+      const streamed = await viaWorker("/mcp", {
+        method: "POST", duplex: "half",
+        headers: { Authorization: "Bearer test-token", ...(length ? { "Content-Length": length } : {}) },
+        body: streamChunks([wire.subarray(0, 8), wire.subarray(8)], () => { cancelled = true; }),
+      });
+      assert.equal(streamed.status, 413);
+      assert.equal((await streamed.json()).error.code, -32010);
+      assert.equal(cancelled, true);
+    }
+    assert.equal(stub.calls.length, 0);
+    const pings = Array.from({ length: MAX_BATCH_ITEMS }, (_, id) => ({ jsonrpc: "2.0", id, method: "ping" }));
+    assert.deepEqual((await (await rpcRequest(pings)).json()).map(reply => reply.id), pings.map(ping => ping.id));
+  } finally {
+    stub.restore();
+  }
+});
+
+test("tool notifications and invalid RPC versions never query upstream", async () => {
+  const stub = stubFetch(() => ({ body: {} }));
+  try {
+    const { id, ...notification } = toolCall("pmm_promql", { query: "up" });
+    const notify = await rpcRequest(notification);
+    assert.equal(notify.status, 202);
+    assert.equal(await notify.text(), "");
+    const invalid = await rpcRequest({ ...notification, id, jsonrpc: "1.0" });
+    assert.equal((await invalid.json()).error.code, -32600);
+    assert.equal(stub.calls.length, 0);
+  } finally {
+    stub.restore();
+  }
+});
+
+test("PMM redirects are not followed and carry no redirect details in errors", async () => {
+  let cancelled = false;
+  const stub = stubFetch(() => new Response(streamChunks([], () => { cancelled = true; }), {
+    status: 302, headers: { Location: "https://other.test/private-marker" },
+  }));
+  try {
+    const response = await rpcRequest(toolCall("pmm_list_services"));
+    const body = await response.json();
+    assert.equal(body.result.isError, true);
+    assert.match(body.result.content[0].text, /未跟随/);
+    assert.doesNotMatch(body.result.content[0].text, /other\.test|private-marker/);
+    assert.equal(stub.calls.length, 1);
+    assert.equal(stub.calls[0].init.redirect, "manual");
+    assert.equal(stub.calls[0].init.headers.Authorization, "Bearer test-token");
+    assert.equal(cancelled, true);
+  } finally {
+    stub.restore();
+  }
+});
+
+test("upstream stream and aggregate MCP replies are independently capped", async () => {
+  const large = "界".repeat(Math.floor(MAX_UPSTREAM_BYTES / 4));
+  let cancelled = false;
+  const stub = stubFetch(() => new Response(streamChunks([
+    new Uint8Array(MAX_UPSTREAM_BYTES), new Uint8Array(1),
+  ], () => { cancelled = true; }), { headers: { "Content-Length": "10" } }));
+  try {
+    const response = await rpcRequest(toolCall("pmm_promql", { query: "up" }));
+    const result = (await response.json()).result;
+    assert.equal(result.isError, true);
+    assert.match(result.content[0].text, /8 MiB/);
+    assert.equal(cancelled, true);
+  } finally {
+    stub.restore();
+  }
+  const success = stubFetch(() => ({ body: { status: "success", data: { value: large } } }));
+  try {
+    const response = await rpcRequest([toolCall("pmm_promql", { query: "up" }, 1), toolCall("pmm_promql", { query: "up" }, 2)]);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    assert.equal((await response.json()).error.code, -32012);
+    assert.equal(success.calls.length, 2);
+  } finally {
+    success.restore();
+  }
+});
+
+test("errors and audit never include upstream bodies or caller inputs", async () => {
+  const marker = "sensitive-marker";
+  const log = console.info;
+  const entries = [];
+  console.info = entry => entries.push(entry);
+  const upstream = [
+    new Response(marker, { status: 403 }),
+    new Response(marker),
+    new Response(JSON.stringify({ status: "error", error: marker })),
+    new Response(JSON.stringify({ results: { A: { error: marker } } })),
+    new Error(marker),
+  ];
+  const stub = stubFetch(() => {
+    const response = upstream.shift();
+    if (response instanceof Error) throw response;
+    return response;
+  });
+  try {
+    const options = { auth: `Bearer ${marker}` };
+    for (const tool of ["pmm_promql", "pmm_promql", "pmm_promql", "pmm_qan_schema", "pmm_promql", marker]) {
+      const response = await rpcRequest(toolCall(tool, { query: marker }), options);
+      const body = await response.json();
+      assert.equal(body.result.isError, true);
+      assert.doesNotMatch(body.result.content[0].text, /sensitive-marker/);
+    }
+    const missingMethod = await rpcRequest({ jsonrpc: "2.0", id: 1, method: marker }, options);
+    assert.doesNotMatch(await missingMethod.text(), /sensitive-marker/);
+    assert.equal(entries.length, 6);
+    assert.ok(entries.every(entry => !entry.includes(marker)));
+    assert.deepEqual(JSON.parse(entries[0]), {
+      service: "pmm-mcp", event: "tool_call", outcome: "upstream_http", tool: "pmm_promql", upstreamStatus: 403,
+    });
+    assert.deepEqual(JSON.parse(entries.at(-1)), {
+      service: "pmm-mcp", event: "tool_call", outcome: "unknown_tool",
+    });
+  } finally {
+    stub.restore();
+    console.info = log;
   }
 });

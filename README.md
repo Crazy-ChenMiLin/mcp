@@ -4,7 +4,7 @@
 
 | 目录 | 服务 | 说明 |
 | --- | --- | --- |
-| [`zhiguang-mcp/`](zhiguang-mcp/) | 知光 MCP | 通过 HTTPS 调知光 API，工具目录由 OpenAPI 快照自动生成。入口 `https://mcp.chenmilin.xyz/mcp`，健康检查 `/health`，聚合状态 `/status` |
+| [`zhiguang-mcp/`](zhiguang-mcp/) | 知光 MCP | 默认只读；[工具目录](zhiguang-mcp/generated/tool-catalog.md)由显式白名单和 OpenAPI 快照生成。入口 `https://mcp.chenmilin.xyz/mcp`，健康检查 `/health`，聚合状态 `/status` |
 | [`pmm-mcp/`](pmm-mcp/) | PMM MCP | 只读查询 PMM 的慢 SQL、PromQL 指标、服务、告警、静默与仪表盘。入口 `https://pmm-mcp.chenmilin.xyz/mcp`，健康检查 `/health` |
 
 知光站点（`web.chenmilin.xyz`，仓库 `Crazy-ChenMiLin/Vlog`）的 `/mcp`、`/sites` 页面会读取知光 MCP 的 `/status` 展示服务在线状态；站点侧登记在 `zhiguang_fe/src/data/mcpServices.ts`。
@@ -20,8 +20,8 @@ pmm-mcp/          PMM MCP Worker：src/worker.js、scripts/build.mjs、scripts/d
 ## 本地测试
 
 ```bash
-cd zhiguang-mcp && npm test
-cd pmm-mcp && npm test
+npm --prefix zhiguang-mcp ci && npm --prefix zhiguang-mcp test
+npm --prefix pmm-mcp ci && npm --prefix pmm-mcp test
 ```
 
 ## 自动部署

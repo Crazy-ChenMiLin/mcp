@@ -1,12 +1,19 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { build } from "esbuild";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const SRC = path.join(ROOT, "src", "worker.js");
 const DIST = path.join(ROOT, "dist", "worker.js");
 
-fs.mkdirSync(path.dirname(DIST), { recursive: true });
-const code = fs.readFileSync(SRC, "utf8");
-fs.writeFileSync(DIST, code, "utf8");
-console.log(`built ${path.relative(ROOT, DIST)} (${code.length} chars)`);
+await build({
+  absWorkingDir: ROOT,
+  entryPoints: ["src/worker.js"],
+  outfile: DIST,
+  bundle: true,
+  format: "esm",
+  platform: "browser",
+  target: "es2022",
+  charset: "utf8",
+});
+console.log(`built ${path.relative(ROOT, DIST)} (${fs.statSync(DIST).size} bytes)`);

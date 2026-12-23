@@ -1,5 +1,5 @@
 // Worker-local JSON Schema subset for the trusted, normalized tool catalog.
-// Keep this module import-free: the build inlines it with the ESM exports removed.
+// Used by both the catalog compiler and the Worker at runtime.
 const toolArgumentValidator = (() => {
   const BAD_SCHEMA = "Unsupported or invalid tool argument schema.";
   const LIMIT = "Tool arguments exceed validation limits.";

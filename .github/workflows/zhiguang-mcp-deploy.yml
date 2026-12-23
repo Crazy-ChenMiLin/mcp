@@ -125,7 +125,7 @@ jobs:
           curl -fsS --retry 3 --retry-delay 2 --max-time 20 "https://${MCP_HOSTNAME}/mcp" \
             -H 'Content-Type: application/json' \
             --data '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' -o /tmp/mcp-tools.json
-          node -e 'const fs=require("fs");const read=p=>JSON.parse(fs.readFileSync(`/tmp/mcp-${p}.json`,"utf8"));const h=read("health");const t=read("tools").result?.tools;if(!h.ok||h.service!=="zhiguang-mcp"||!Array.isArray(t)||h.tools!==t.length||t.some(x=>x.annotations?.readOnlyHint!==true)){console.error("MCP anonymous tool policy mismatch");process.exit(1);}console.log("Public read tools:", h.tools);'
+          node -e 'const fs=require("fs");const read=p=>JSON.parse(fs.readFileSync(`/tmp/mcp-${p}.json`,"utf8"));const h=read("health");const t=read("tools").result?.tools;if(!h.ok||h.service!=="zhiguang-mcp"||h.version!==JSON.parse(fs.readFileSync("package.json","utf8")).version||!Array.isArray(t)||h.tools!==t.length||t.some(x=>x.annotations?.readOnlyHint!==true)){console.error("MCP anonymous tool policy mismatch");process.exit(1);}console.log("Public read tools:", h.tools);'
 
       - name: 状态接口冒烟
         shell: bash

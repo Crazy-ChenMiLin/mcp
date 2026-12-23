@@ -8,3 +8,8 @@ routes = [
 
 [vars]
 ZG_API_BASE = "https://web.chenmilin.xyz"
+ZG_MCP_READ_ONLY = "true"
+
+[observability.logs]
+enabled = true
+invocation_logs = false

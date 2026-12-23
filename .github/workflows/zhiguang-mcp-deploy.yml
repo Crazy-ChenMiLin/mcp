@@ -43,6 +43,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
+          cache: npm
+          cache-dependency-path: zhiguang-mcp/package-lock.json
+
+      - name: 安装构建依赖
+        run: npm ci
 
       - name: 同步知光 OpenAPI 快照
         working-directory: .
@@ -67,6 +72,11 @@ jobs:
             exit 0
           fi
           mv "$tmp" zhiguang-mcp/openapi.json
+          # Drift in an exposed tool must be reviewed with its catalog diff before deploy.
+          if ! npm --prefix zhiguang-mcp test; then
+            echo "::error::OpenAPI 快照未通过测试；请通过 PR 审查契约和工具目录变更"
+            exit 1
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add zhiguang-mcp/openapi.json
@@ -77,6 +87,7 @@ jobs:
             echo "推送快照失败，第 $i 次重试..."
             git fetch origin main
             git rebase origin/main || { echo "::error::rebase 冲突，停止部署"; exit 1; }
+            npm --prefix zhiguang-mcp test
             sleep 2
           done
           if [ "$pushed" != "true" ]; then
@@ -92,6 +103,11 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           MCP_ZONE_ID: ${{ vars.MCP_ZONE_ID }}
+          ZG_API_BASE: ${{ vars.ZG_API_BASE }}
+          ZG_MCP_READ_ONLY: ${{ vars.ZG_MCP_READ_ONLY || 'true' }}
+          ZG_MCP_TOOLSETS: ${{ vars.ZG_MCP_TOOLSETS }}
+          ZG_MCP_AUTH_TOOLS: ${{ vars.ZG_MCP_AUTH_TOOLS }}
+          ZG_MCP_WRITE_TOOLS: ${{ vars.ZG_MCP_WRITE_TOOLS }}
         run: |
           set -euo pipefail
           if [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ] || [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
@@ -106,7 +122,10 @@ jobs:
           set -euo pipefail
           curl -fsS --retry 5 --retry-delay 2 "https://${MCP_HOSTNAME}/health" -o /tmp/mcp-health.json
           cat /tmp/mcp-health.json
-          node -e 'const fs=require("fs");const j=JSON.parse(fs.readFileSync("/tmp/mcp-health.json","utf8"));if(!j.ok){console.error("MCP health not ok");process.exit(1);}console.log("MCP tools:", j.tools);'
+          curl -fsS --retry 3 --retry-delay 2 --max-time 20 "https://${MCP_HOSTNAME}/mcp" \
+            -H 'Content-Type: application/json' \
+            --data '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' -o /tmp/mcp-tools.json
+          node -e 'const fs=require("fs");const read=p=>JSON.parse(fs.readFileSync(`/tmp/mcp-${p}.json`,"utf8"));const h=read("health");const t=read("tools").result?.tools;if(!h.ok||h.service!=="zhiguang-mcp"||!Array.isArray(t)||h.tools!==t.length||t.some(x=>x.annotations?.readOnlyHint!==true)){console.error("MCP anonymous tool policy mismatch");process.exit(1);}console.log("Public read tools:", h.tools);'
 
       - name: 状态接口冒烟
         shell: bash

@@ -1,0 +1,702 @@
+{
+  "version": 1,
+  "tools": [
+    {
+      "access": "public",
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "defaultEnabled": true,
+      "description": "在知光社区搜索公开知文。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "priceType": {
+            "description": "价格筛选，默认 all",
+            "enum": [
+              "all",
+              "free",
+              "paid"
+            ],
+            "type": "string"
+          },
+          "query": {
+            "description": "搜索关键词",
+            "type": "string"
+          },
+          "size": {
+            "description": "返回条数，默认 5",
+            "maximum": 20,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "tags": {
+            "description": "标签过滤，逗号分隔，可选",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "method": "GET",
+      "name": "search_posts",
+      "pathTemplate": "/api/v1/search",
+      "toolset": "discovery"
+    },
+    {
+      "access": "public",
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "defaultEnabled": true,
+      "description": "按 ID 读取知文详情；付费知文仅返回标题与摘要。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "postId": {
+            "description": "知文 ID",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "postId"
+        ],
+        "type": "object"
+      },
+      "method": "GET",
+      "name": "get_post",
+      "pathTemplate": "/api/v1/knowposts/detail/{id}",
+      "toolset": "discovery"
+    },
+    {
+      "access": "public",
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "defaultEnabled": true,
+      "description": "按 ID 读取公开知文 Markdown 原文；付费未解锁只返回摘要。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "postId": {
+            "description": "知文 ID",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "postId"
+        ],
+        "type": "object"
+      },
+      "method": "GET",
+      "name": "get_post_markdown",
+      "pathTemplate": "/api/v1/geo/posts/{id}.md",
+      "toolset": "discovery"
+    },
+    {
+      "access": "public",
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "defaultEnabled": true,
+      "description": "分页读取知光首页公开知文流。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "page": {
+            "description": "页码，默认 1",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "priceType": {
+            "description": "价格筛选，默认 all",
+            "enum": [
+              "all",
+              "free",
+              "paid"
+            ],
+            "type": "string"
+          },
+          "size": {
+            "description": "每页条数，默认 10",
+            "maximum": 50,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "method": "GET",
+      "name": "get_feed",
+      "pathTemplate": "/api/v1/knowposts/feed",
+      "toolset": "discovery"
+    },
+    {
+      "access": "public",
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "defaultEnabled": true,
+      "description": "分页读取抓取的资讯 Feed。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "channel": {
+            "description": "来源频道，可选",
+            "type": "string"
+          },
+          "page": {
+            "description": "页码，默认 1",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "size": {
+            "description": "每页条数，默认 20",
+            "maximum": 50,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "method": "GET",
+      "name": "list_news",
+      "pathTemplate": "/api/v1/know-posts-bot/feed",
+      "toolset": "discovery"
+    },
+    {
+      "access": "public",
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "defaultEnabled": true,
+      "description": "读取资讯来源频道及各自条数。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "method": "GET",
+      "name": "list_news_channels",
+      "pathTemplate": "/api/v1/know-posts-bot/channels",
+      "toolset": "discovery"
+    },
+    {
+      "access": "public",
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "defaultEnabled": true,
+      "description": "读取 llmstxt.org 格式的站点目录（站点介绍与最新公开知文）。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "method": "GET",
+      "name": "get_site_directory",
+      "pathTemplate": "/api/v1/geo/llms.txt",
+      "toolset": "discovery"
+    },
+    {
+      "access": "public",
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "defaultEnabled": true,
+      "description": "分页查询帖子评论 — 公开接口；按 postId 分页返回主评论，并在每条主评论的 replies 中附带 @知光 回复，page 从 1 开始，size 默认 20。 （GET /api/v1/comments）",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "additionalProperties": false,
+            "description": "查询参数",
+            "properties": {
+              "page": {
+                "default": 1,
+                "format": "int32",
+                "type": "integer"
+              },
+              "postId": {
+                "format": "int64",
+                "type": "integer"
+              },
+              "size": {
+                "default": 20,
+                "format": "int32",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "postId"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "method": "GET",
+      "name": "list",
+      "pathTemplate": "/api/v1/comments",
+      "toolset": "community"
+    },
+    {
+      "access": "public",
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "defaultEnabled": true,
+      "description": "查询检索联想建议 — 公开访问、无需鉴权；基于 Completion Suggester 按前缀返回联想词，size 默认 10。 （GET /api/v1/search/suggest）",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "additionalProperties": false,
+            "description": "查询参数",
+            "properties": {
+              "prefix": {
+                "type": "string"
+              },
+              "size": {
+                "default": 10,
+                "format": "int32",
+                "minimum": 1,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "prefix"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "method": "GET",
+      "name": "suggest",
+      "pathTemplate": "/api/v1/search/suggest",
+      "toolset": "community"
+    },
+    {
+      "access": "public",
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "defaultEnabled": true,
+      "description": "搜索或筛选站点 — 公开访问、无需鉴权；q 匹配站点名称/域名/描述/标签，category 为分类 key（默认 all），返回各分类数量与命中站点列表。 （GET /api/v1/sites）",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "additionalProperties": false,
+            "description": "查询参数",
+            "properties": {
+              "category": {
+                "description": "分类 key：all/cloud/ai/tools/portal/service，默认 all",
+                "type": "string"
+              },
+              "q": {
+                "description": "搜索关键词，最长 50 字符",
+                "maxLength": 50,
+                "minLength": 0,
+                "type": "string"
+              }
+            },
+            "type": "object"
+          }
+        },
+        "type": "object"
+      },
+      "method": "GET",
+      "name": "listSites",
+      "pathTemplate": "/api/v1/sites",
+      "toolset": "community"
+    },
+    {
+      "access": "authenticated",
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "defaultEnabled": false,
+      "description": "查询我的已发布知文 — 需登录；分页返回当前用户已发布的知文，默认每页 20、最大 50。 （GET /api/v1/knowposts/mine）",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "additionalProperties": false,
+            "description": "查询参数",
+            "properties": {
+              "page": {
+                "default": 1,
+                "format": "int32",
+                "type": "integer"
+              },
+              "size": {
+                "default": 20,
+                "format": "int32",
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          }
+        },
+        "type": "object"
+      },
+      "method": "GET",
+      "name": "mine",
+      "pathTemplate": "/api/v1/knowposts/mine",
+      "toolset": "account"
+    },
+    {
+      "access": "authenticated",
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "defaultEnabled": false,
+      "description": "查询实体计数汇总 — 需登录；metrics 为逗号分隔指标，缺省返回全部支持指标，未知指标自动忽略。 （GET /api/v1/counter/{etype}/{eid}）",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "additionalProperties": false,
+            "description": "路径参数",
+            "properties": {
+              "eid": {
+                "type": "string"
+              },
+              "etype": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "etype",
+              "eid"
+            ],
+            "type": "object"
+          },
+          "query": {
+            "additionalProperties": false,
+            "description": "查询参数",
+            "properties": {
+              "metrics": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "type": "object"
+      },
+      "method": "GET",
+      "name": "getCounts",
+      "pathTemplate": "/api/v1/counter/{etype}/{eid}",
+      "toolset": "account"
+    },
+    {
+      "access": "authenticated",
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "defaultEnabled": false,
+      "description": "查询我的市集作品 — 需登录；不传 page/size 时返回数组，传分页参数时返回分页结果。 （GET /api/v1/market/listings/mine）",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "additionalProperties": false,
+            "description": "查询参数",
+            "properties": {
+              "page": {
+                "format": "int32",
+                "type": "integer"
+              },
+              "size": {
+                "format": "int32",
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          }
+        },
+        "type": "object"
+      },
+      "method": "GET",
+      "name": "myWorks",
+      "pathTemplate": "/api/v1/market/listings/mine",
+      "toolset": "account"
+    },
+    {
+      "access": "authenticated",
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "defaultEnabled": false,
+      "description": "创建知文草稿 — 需登录；新建草稿并返回其 ID，默认类型为 image_text。 （POST /api/v1/knowposts/drafts）",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "method": "POST",
+      "name": "createDraft",
+      "pathTemplate": "/api/v1/knowposts/drafts",
+      "toolset": "contributions"
+    },
+    {
+      "access": "authenticated",
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "defaultEnabled": false,
+      "description": "发表评论 — 需 Bearer 令牌；postId 需为合法数字，评论提交成功后触发 Agent 处理，成功返回 204。 （POST /api/v1/comments）",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "additionalProperties": false,
+            "properties": {
+              "content": {
+                "maxLength": 1024,
+                "minLength": 0,
+                "type": "string"
+              },
+              "postId": {
+                "pattern": "\\d+",
+                "type": "string"
+              }
+            },
+            "required": [
+              "content",
+              "postId"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "type": "object"
+      },
+      "method": "POST",
+      "name": "create_1",
+      "pathTemplate": "/api/v1/comments",
+      "toolset": "contributions"
+    },
+    {
+      "access": "authenticated",
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "defaultEnabled": false,
+      "description": "点赞实体 — 需登录；幂等写入，changed 表示本次是否真正改变状态，返回 liked 当前状态。 （POST /api/v1/action/like）",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "additionalProperties": false,
+            "properties": {
+              "entityId": {
+                "type": "string"
+              },
+              "entityType": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "entityId",
+              "entityType"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "type": "object"
+      },
+      "method": "POST",
+      "name": "like",
+      "pathTemplate": "/api/v1/action/like",
+      "toolset": "contributions"
+    },
+    {
+      "access": "authenticated",
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "defaultEnabled": false,
+      "description": "取消点赞实体 — 需登录；重复取消不报错，changed 标识状态是否变化，返回 liked 当前状态。 （POST /api/v1/action/unlike）",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "additionalProperties": false,
+            "properties": {
+              "entityId": {
+                "type": "string"
+              },
+              "entityType": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "entityId",
+              "entityType"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "type": "object"
+      },
+      "method": "POST",
+      "name": "unlike",
+      "pathTemplate": "/api/v1/action/unlike",
+      "toolset": "contributions"
+    },
+    {
+      "access": "authenticated",
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "defaultEnabled": false,
+      "description": "收藏实体 — 需登录；幂等写入，changed 表示本次是否真正改变状态，返回 faved 当前状态。 （POST /api/v1/action/fav）",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "additionalProperties": false,
+            "properties": {
+              "entityId": {
+                "type": "string"
+              },
+              "entityType": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "entityId",
+              "entityType"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "type": "object"
+      },
+      "method": "POST",
+      "name": "fav",
+      "pathTemplate": "/api/v1/action/fav",
+      "toolset": "contributions"
+    },
+    {
+      "access": "authenticated",
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "defaultEnabled": false,
+      "description": "取消收藏实体 — 需登录；重复取消不报错，changed 标识状态是否变化，返回 faved 当前状态。 （POST /api/v1/action/unfav）",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "additionalProperties": false,
+            "properties": {
+              "entityId": {
+                "type": "string"
+              },
+              "entityType": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "entityId",
+              "entityType"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "type": "object"
+      },
+      "method": "POST",
+      "name": "unfav",
+      "pathTemplate": "/api/v1/action/unfav",
+      "toolset": "contributions"
+    }
+  ]
+}

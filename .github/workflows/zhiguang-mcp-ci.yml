@@ -32,6 +32,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
+          cache: npm
+          cache-dependency-path: zhiguang-mcp/package-lock.json
+
+      - name: 安装构建依赖
+        run: npm ci
       - name: 检查 Node / npm 版本
         run: |
           node --version

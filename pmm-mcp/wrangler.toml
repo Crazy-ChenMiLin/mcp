@@ -6,6 +6,10 @@ routes = [
   { pattern = "pmm-mcp.chenmilin.xyz", custom_domain = true }
 ]
 
+[observability.logs]
+enabled = true
+invocation_logs = false
+
 [vars]
 PMM_URL = "https://sql.chenmilin.xyz"
 PMM_METRICS_UID = "PA58DA793C7250F1B"

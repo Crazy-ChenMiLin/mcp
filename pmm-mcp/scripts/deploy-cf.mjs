@@ -50,6 +50,7 @@ const code = fs.readFileSync(DIST, "utf8");
 const metadata = {
   main_module: "worker.js",
   compatibility_date: "2026-01-01",
+  observability: { logs: { enabled: true, invocation_logs: false } },
   bindings: [
     { type: "plain_text", name: "PMM_URL", text: PMM_URL },
     { type: "plain_text", name: "PMM_METRICS_UID", text: METRICS_UID },
